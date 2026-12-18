@@ -35,7 +35,7 @@ local function displayImage(grid)
     for i = 1, #grid do
         for j = 1, #grid[i] do
             gpu.setBackground(tonumber(grid[i][j], 16))
-            gpu.set(i, j, " ")
+            gpu.set(j, i, " ")
         end
     end
     gpu.bitblt()
