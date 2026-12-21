@@ -4,10 +4,9 @@ local sides = require("sides")
 local gpu = component.gpu
 local batteryWired = component.gt_machine
 local batteryWireless = component.gt_machine
+local wirelessSwitch = component.gt_machine
 local RSWiredCharge = component.redstone
-local RSWirelessCharge = component.redstone
 local sideRSWiredCharge = sides.north
-local sideRSWirelessCharge = sides.south
 
 local globalBuffer
 local globalBufferOffsetX = 60
@@ -56,13 +55,11 @@ local EUSlider = {
 EUSlider.__index = EUSlider
 
 function EUSlider:Match(value)
-    local left, right = 1, #self.points
-    while left <= right do
-        local center = left + math.floor((right - left) / 2)
-        if math.tointeger(self.points[center]) == value then return center
-        elseif math.tointeger(self.points[center]) < value then left = center + 1
-        else right = center - 1 end
+    local result = 1
+    for i, p in ipairs(self.points) do
+        if tonumber(p) <= value then result = i else break end
     end
+    return result
 end
 
 function EUSlider:UpdateBuffer(primary, secondary)
@@ -341,12 +338,12 @@ local function Update()
     end
 
     RSWiredCharge.setOutput(sideRSWiredCharge, wiredCharging and 15 or 0)
-    batteryWireless.setWorkAllowed(wirelessCharging)
+    wirelessSwitch.setWorkAllowed(wirelessCharging)
 
     UpdateGlobalBuffer()
 
     wiredSlider:Update(wiredBatteryEU, 0)
-    wirelessSlider:Update(wirelessBatteryEU, wirelessBatteryEU + wirelessNetworkEU)
+    wirelessSlider:Update(wirelessNetworkEU, wirelessBatteryEU + wirelessNetworkEU)
 
     wiredLowerBound = math.tointeger(wiredSlider.points[wiredSlider.sliderLower])
     wiredUpperBound = math.tointeger(wiredSlider.points[wiredSlider.sliderUpper])
