@@ -9,7 +9,11 @@ local RSWirelessCharge = component.redstone
 local sideRSWiredCharge = sides.north
 local sideRSWirelessCharge = sides.south
 
-local globalBuffer = gpu.allocateBuffer()
+local globalBuffer
+local globalBufferOffsetX = 60
+local lightningOnBuffer
+local lightningOffBuffer
+local lightningAnimationTick = 1
 
 local eventName = ""
 local eventX = 0
@@ -135,7 +139,7 @@ end
 
 function EUSlider:Update(primary, secondary)
     -- detect input
-    if eventName == "touch" and self.x+8 <= eventX and eventX <= self.x+18 then
+    if eventName == "touch" and 8 <= eventX-globalBufferOffsetX-self.x and eventX-globalBufferOffsetX-self.x <= 19 then
         if (eventY - self.y == 42 - self.sliderUpper) then
             self.lowerHeld = false
             self.upperHeld = true
@@ -181,6 +185,80 @@ function EUSlider:new(x, y)
     return instance
 end
 
+local function initBuffer()
+    globalBuffer = gpu.allocateBuffer(100, 50)
+    gpu.setActiveBuffer(globalBuffer)
+    gpu.setBackground(0x000000)
+    gpu.fill(1, 1, 100, 50, " ")
+
+    gpu.setBackground(0xC6C6C6)
+    gpu.fill(5, 3, 92, 46, " ")
+
+    gpu.setBackground(0xFFFFFF)
+    gpu.fill(5, 2, 90, 2, " ")
+    gpu.fill(3, 3, 4, 45, " ")
+    gpu.set(7, 4, "  ")
+
+    gpu.setBackground(0x555555)
+    gpu.fill(95, 4, 4, 45, " ")
+    gpu.fill(7, 48, 90, 2, " ")
+    gpu.set(93, 47, "  ")
+
+    gpu.setBackground(0xC6C6C6)
+    gpu.setForeground(0x373737)
+    gpu.set(35, 4, "有線電網儲電量")
+    gpu.set(79, 4, "無線電網儲電量")
+    gpu.set(10, 17, "有線電網充電狀態")
+    gpu.set(54, 17, "無線電網充電狀態")
+    gpu.setForeground(0xFFFFFF)
+
+    lightningOnBuffer = gpu.allocateBuffer(14, 12)
+    gpu.setActiveBuffer(lightningOnBuffer)
+    
+    gpu.setBackground(0xC6C6C6)
+    gpu.fill(1, 1, 14, 12, " ")
+
+    gpu.setBackground(0xDDC01D)
+    gpu.set(5, 1, "  ")
+    gpu.fill(3, 2, 4, 3, " ")
+    gpu.fill(1, 4, 4, 2, " ")
+    gpu.fill(1, 6, 12, 2, " ")
+    gpu.fill(9, 8, 4, 2, " ")
+    gpu.fill(7, 9, 4, 3, " ")
+    gpu.set(7, 12, "  ")
+
+    gpu.setBackground(0xB3970E)
+    gpu.fill(7, 1, 2, 4, " ")
+    gpu.set(5, 5, "  ")
+    gpu.fill(13, 6, 2, 4, " ")
+    gpu.fill(11, 10, 2, 2, " ")
+    gpu.set(9, 12, "  ")
+
+    lightningOffBuffer = gpu.allocateBuffer(14, 12)
+    gpu.setActiveBuffer(lightningOffBuffer)
+
+    gpu.setBackground(0xC6C6C6)
+    gpu.fill(1, 1, 14, 12, " ")
+    
+    gpu.setBackground(0x8B8B8B)
+    gpu.set(5, 1, "  ")
+    gpu.fill(3, 2, 4, 3, " ")
+    gpu.fill(1, 4, 4, 2, " ")
+    gpu.fill(1, 6, 12, 2, " ")
+    gpu.fill(9, 8, 4, 2, " ")
+    gpu.fill(7, 9, 4, 3, " ")
+    gpu.set(7, 12, "  ")
+
+    gpu.setBackground(0x666666)
+    gpu.fill(7, 1, 2, 4, " ")
+    gpu.set(5, 5, "  ")
+    gpu.fill(13, 6, 2, 4, " ")
+    gpu.fill(11, 10, 2, 2, " ")
+    gpu.set(9, 12, "  ")
+
+    gpu.setActiveBuffer(0)
+end
+
 local function UpdateStats()
     wiredBatteryEU = batteryWired.getEUStored()
     wirelessBatteryEU = batteryWireless.getEUStored()
@@ -190,8 +268,61 @@ local function UpdateStats()
     wirelessNetworkEU = assert(tonumber(str))
 end
 
-local wiredSlider = EUSlider:new(75, 5)
-local wirelessSlider = EUSlider:new(110, 5)
+local wiredSlider
+local wirelessSlider
+
+local function UpdateGlobalBuffer()
+    lightningAnimationTick = lightningAnimationTick + 1
+    if lightningAnimationTick > 3 then lightningAnimationTick = 1 end
+    
+    gpu.setActiveBuffer(globalBuffer)
+
+    if wiredCharging then
+        gpu.bitblt(globalBuffer, 11, 20, 14, 12, lightningOnBuffer)
+        for i = 1, 3 do 
+            if (i == lightningAnimationTick) then 
+                gpu.setBackground(0xDDC01D)
+            else
+                gpu.setBackground(0xB3970E)
+            end
+            gpu.set(9 + 4*i, 34, "  ")
+        end
+    else
+        gpu.bitblt(globalBuffer, 11, 20, 14, 12, lightningOffBuffer)
+        if (lightningAnimationTick == 1) then
+            gpu.setBackground(0x8B8B8B)
+        else
+            gpu.setBackground(0x666666)
+        end
+        for i = 1, 3 do 
+            gpu.set(9 + 4*i, 34, "  ")
+        end
+    end
+
+    if wirelessCharging then
+        gpu.bitblt(globalBuffer, 55, 20, 14, 12, lightningOnBuffer)
+        for i = 1, 3 do 
+            if (i == lightningAnimationTick) then 
+                gpu.setBackground(0xDDC01D)
+            else
+                gpu.setBackground(0xB3970E)
+            end
+            gpu.set(53 + 4*i, 34, "  ")
+        end
+    else
+        gpu.bitblt(globalBuffer, 55, 20, 14, 12, lightningOffBuffer)
+        if (lightningAnimationTick == 1) then
+            gpu.setBackground(0x8B8B8B)
+        else
+            gpu.setBackground(0x666666)
+        end
+        for i = 1, 3 do 
+            gpu.set(53 + 4*i, 34, "  ")
+        end
+    end
+
+    gpu.setActiveBuffer(0)
+end
 
 local function Update()
     UpdateStats()
@@ -212,6 +343,8 @@ local function Update()
     RSWiredCharge.setOutput(sideRSWiredCharge, wiredCharging and 15 or 0)
     batteryWireless.setWorkAllowed(wirelessCharging)
 
+    UpdateGlobalBuffer()
+
     wiredSlider:Update(wiredBatteryEU, 0)
     wirelessSlider:Update(wirelessBatteryEU, wirelessBatteryEU + wirelessNetworkEU)
 
@@ -222,10 +355,13 @@ local function Update()
 end
 
 local function main()
+    initBuffer()
+    wiredSlider = EUSlider:new(27, 5)
+    wirelessSlider = EUSlider:new(71, 5)
     while true do
-        eventName, _, eventX, eventY = event.pull(0.05)
+        eventName, _, eventX, eventY = event.pull(0)
         Update()
-        gpu.bitblt(0, 1, 1, 160, 50, globalBuffer)
+        gpu.bitblt(0, 1 + globalBufferOffsetX, 1, 100, 50, globalBuffer)
         -- os.sleep(0.05)
     end
 end
