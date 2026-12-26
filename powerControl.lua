@@ -336,7 +336,7 @@ local function Update()
     if wirelessBatteryEU + wirelessNetworkEU >= wirelessUpperBound then
         wirelessCharging = false
     end
-    if wiredBatteryEU >= 9_222_449_699_651_090_329 then -- 99.99% of signed 64 bit int limit
+    if wiredBatteryEU >= 9222449699651090329 then -- 99.99% of signed 64 bit int limit
         wirelessCharging = true
 
     RSWiredCharge.setOutput(sideRSWiredCharge, wiredCharging and 15 or 0)
