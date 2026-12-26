@@ -336,6 +336,8 @@ local function Update()
     if wirelessBatteryEU + wirelessNetworkEU >= wirelessUpperBound then
         wirelessCharging = false
     end
+    if wiredBatteryEU >= 9_222_449_699_651_090_329 then -- 99.99% of signed 64 bit int limit
+        wirelessCharging = true
 
     RSWiredCharge.setOutput(sideRSWiredCharge, wiredCharging and 15 or 0)
     wirelessSwitch.setWorkAllowed(wirelessCharging)
@@ -345,10 +347,10 @@ local function Update()
     wiredSlider:Update(wiredBatteryEU, 0)
     wirelessSlider:Update(wirelessNetworkEU, wirelessBatteryEU + wirelessNetworkEU)
 
-    wiredLowerBound = math.tointeger(wiredSlider.points[wiredSlider.sliderLower])
-    wiredUpperBound = math.tointeger(wiredSlider.points[wiredSlider.sliderUpper])
-    wirelessLowerBound = math.tointeger(wirelessSlider.points[wirelessSlider.sliderLower])
-    wirelessUpperBound = math.tointeger(wirelessSlider.points[wirelessSlider.sliderUpper])
+    wiredLowerBound = tonumber(wiredSlider.points[wiredSlider.sliderLower])
+    wiredUpperBound = tonumber(wiredSlider.points[wiredSlider.sliderUpper])
+    wirelessLowerBound = tonumber(wirelessSlider.points[wirelessSlider.sliderLower])
+    wirelessUpperBound = tonumber(wirelessSlider.points[wirelessSlider.sliderUpper])
 end
 
 local function main()
